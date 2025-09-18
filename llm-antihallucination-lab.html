@@ -1,0 +1,1234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LLM Anti-Hallucination Lab</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f5f5f5;
+            color: #333;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .header h1 {
+            font-size: 1.5rem;
+            font-weight: 600;
+        }
+
+        .header-buttons {
+            display: flex;
+            gap: 1rem;
+        }
+
+        .btn {
+            padding: 0.5rem 1rem;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.3s;
+            text-decoration: none;
+            display: inline-block;
+        }
+
+        .btn-primary {
+            background: #4CAF50;
+            color: white;
+        }
+
+        .btn-secondary {
+            background: rgba(255,255,255,0.2);
+            color: white;
+            border: 1px solid rgba(255,255,255,0.3);
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+
+        .card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+        }
+
+        .card-icon {
+            font-size: 2rem;
+            margin-bottom: 1rem;
+        }
+
+        .card h3 {
+            color: #333;
+            margin-bottom: 1rem;
+            font-size: 1.2rem;
+        }
+
+        .card ul {
+            list-style: none;
+            margin-bottom: 1.5rem;
+        }
+
+        .card li {
+            padding: 0.25rem 0;
+            color: #666;
+        }
+
+        .recent-activity {
+            background: white;
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .activity-item {
+            display: grid;
+            grid-template-columns: 120px 1fr 120px 80px;
+            gap: 1rem;
+            padding: 0.75rem;
+            border-bottom: 1px solid #eee;
+            align-items: center;
+        }
+
+        .activity-item:last-child {
+            border-bottom: none;
+        }
+
+        .activity-time {
+            color: #888;
+            font-size: 0.9rem;
+        }
+
+        .activity-score {
+            font-weight: 600;
+            color: #4CAF50;
+        }
+
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-top: 1rem;
+            padding: 1rem;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+
+        .status-green {
+            color: #4CAF50;
+        }
+
+        .nav-tabs {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            border-bottom: 2px solid #eee;
+        }
+
+        .nav-tab {
+            padding: 1rem 1.5rem;
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-weight: 500;
+            color: #666;
+            border-bottom: 2px solid transparent;
+            transition: all 0.3s;
+        }
+
+        .nav-tab.active {
+            color: #667eea;
+            border-bottom-color: #667eea;
+        }
+
+        .nav-tab:hover {
+            color: #667eea;
+        }
+
+        .test-config {
+            display: none;
+            background: white;
+            border-radius: 12px;
+            padding: 2rem;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .test-config.active {
+            display: block;
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+            color: #333;
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 1rem;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+        }
+
+        .checkbox-group {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            padding: 1rem;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+
+        .checkbox-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .checkbox-item input[type="checkbox"] {
+            width: auto;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: #eee;
+            border-radius: 4px;
+            overflow: hidden;
+            margin: 1rem 0;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #4CAF50, #45a049);
+            transition: width 0.3s;
+        }
+
+        .test-execution {
+            display: none;
+            background: white;
+            border-radius: 12px;
+            padding: 2rem;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .test-execution.active {
+            display: block;
+        }
+
+        .model-performance {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 1rem;
+            margin: 1rem 0;
+        }
+
+        .performance-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 1rem;
+        }
+
+        .performance-table th,
+        .performance-table td {
+            padding: 0.75rem;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+
+        .performance-table th {
+            background: #f8f9fa;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .activity-feed {
+            max-height: 300px;
+            overflow-y: auto;
+            border: 1px solid #eee;
+            border-radius: 8px;
+            padding: 1rem;
+            margin-top: 1rem;
+        }
+
+        .feed-item {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.5rem 0;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .feed-item:last-child {
+            border-bottom: none;
+        }
+
+        .feed-status {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.8rem;
+            color: white;
+            font-weight: bold;
+        }
+
+        .feed-status.correct {
+            background: #4CAF50;
+        }
+
+        .feed-status.partial {
+            background: #FF9800;
+        }
+
+        .feed-status.error {
+            background: #F44336;
+        }
+
+        .results-view {
+            display: none;
+            background: white;
+            border-radius: 12px;
+            padding: 2rem;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .results-view.active {
+            display: block;
+        }
+
+        .score-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1rem;
+            margin: 1rem 0;
+        }
+
+        .score-card {
+            background: #f8f9fa;
+            padding: 1rem;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .score-value {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .score-label {
+            color: #666;
+            margin-top: 0.5rem;
+        }
+
+        .grade {
+            display: inline-block;
+            padding: 0.25rem 0.5rem;
+            border-radius: 4px;
+            font-weight: bold;
+            font-size: 0.8rem;
+            margin-left: 0.5rem;
+        }
+
+        .grade-a {
+            background: #4CAF50;
+            color: white;
+        }
+
+        .grade-b {
+            background: #FF9800;
+            color: white;
+        }
+
+        .grade-c {
+            background: #FF5722;
+            color: white;
+        }
+
+        .grade-d {
+            background: #795548;
+            color: white;
+        }
+
+        .category-breakdown {
+            margin: 2rem 0;
+        }
+
+        .category-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0.75rem;
+            margin: 0.5rem 0;
+            background: #f8f9fa;
+            border-radius: 6px;
+        }
+
+        .category-bar {
+            flex: 1;
+            height: 8px;
+            background: #eee;
+            border-radius: 4px;
+            margin: 0 1rem;
+            overflow: hidden;
+        }
+
+        .category-progress {
+            height: 100%;
+            background: linear-gradient(90deg, #4CAF50, #45a049);
+        }
+
+        .issues-panel {
+            background: #fff3cd;
+            border: 1px solid #ffeaa7;
+            border-radius: 8px;
+            padding: 1rem;
+            margin: 1rem 0;
+        }
+
+        .issue-item {
+            padding: 0.5rem 0;
+            border-bottom: 1px solid #f8f9fa;
+        }
+
+        .issue-item:last-child {
+            border-bottom: none;
+        }
+
+        .issue-priority {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 0.5rem;
+        }
+
+        .priority-high {
+            background: #F44336;
+        }
+
+        .priority-medium {
+            background: #FF9800;
+        }
+
+        .priority-low {
+            background: #4CAF50;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        @media (max-width: 768px) {
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .activity-item {
+                grid-template-columns: 1fr;
+                gap: 0.5rem;
+            }
+
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+
+            .container {
+                padding: 1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <h1>🧪 LLM Anti-Hallucination Lab</h1>
+        <div class="header-buttons">
+            <button class="btn btn-secondary" onclick="showSettings()">Settings</button>
+            <button class="btn btn-secondary" onclick="showHelp()">Help</button>
+        </div>
+    </header>
+
+    <div class="container">
+        <nav class="nav-tabs">
+            <button class="nav-tab active" onclick="showTab('dashboard')">Dashboard</button>
+            <button class="nav-tab" onclick="showTab('configure')">Configure Test</button>
+            <button class="nav-tab" onclick="showTab('execute')">Live Execution</button>
+            <button class="nav-tab" onclick="showTab('results')">Results</button>
+            <button class="nav-tab" onclick="showTab('benchmark')">Benchmarks</button>
+            <button class="nav-tab" onclick="showTab('knowledge')">Knowledge Base</button>
+        </nav>
+
+        <!-- Dashboard Tab -->
+        <div id="dashboard" class="tab-content">
+            <div class="dashboard-grid">
+                <div class="card">
+                    <div class="card-icon">🧪</div>
+                    <h3>Run Tests</h3>
+                    <ul>
+                        <li>• Quick Test</li>
+                        <li>• Custom Test</li>
+                        <li>• Batch Testing</li>
+                    </ul>
+                    <button class="btn btn-primary" onclick="showTab('configure')">Start Testing</button>
+                </div>
+
+                <div class="card">
+                    <div class="card-icon">📊</div>
+                    <h3>View Results</h3>
+                    <ul>
+                        <li>• Recent Reports</li>
+                        <li>• Benchmarks</li>
+                        <li>• Comparisons</li>
+                    </ul>
+                    <button class="btn btn-primary" onclick="showTab('results')">View Reports</button>
+                </div>
+
+                <div class="card">
+                    <div class="card-icon">⚙️</div>
+                    <h3>Configure</h3>
+                    <ul>
+                        <li>• Model Settings</li>
+                        <li>• API Keys</li>
+                        <li>• Knowledge Base</li>
+                    </ul>
+                    <button class="btn btn-primary" onclick="showTab('knowledge')">Configure</button>
+                </div>
+            </div>
+
+            <div class="recent-activity">
+                <h3>Recent Activity</h3>
+                <div class="activity-item">
+                    <div class="activity-time">⏰ 2 hours ago</div>
+                    <div>GPT-4 Factual Test</div>
+                    <div class="activity-score">87.3% accuracy</div>
+                    <div><button class="btn btn-secondary" onclick="showTab('results')">View</button></div>
+                </div>
+                <div class="activity-item">
+                    <div class="activity-time">⏰ 1 day ago</div>
+                    <div>Claude Consistency</div>
+                    <div class="activity-score">92.1% score</div>
+                    <div><button class="btn btn-secondary" onclick="showTab('results')">View</button></div>
+                </div>
+                <div class="activity-item">
+                    <div class="activity-time">⏰ 3 days ago</div>
+                    <div>Batch Benchmark</div>
+                    <div class="activity-score">15 models</div>
+                    <div><button class="btn btn-secondary" onclick="showTab('benchmark')">View</button></div>
+                </div>
+            </div>
+
+            <div class="status-indicator">
+                <div class="status-green">✅</div>
+                <div>
+                    <strong>System Status:</strong> All systems operational<br>
+                    <strong>Knowledge Base:</strong> Updated 2 hours ago
+                </div>
+            </div>
+        </div>
+
+        <!-- Test Configuration Tab -->
+        <div id="configure" class="test-config">
+            <h2>Configure New Test</h2>
+
+            <div class="form-group">
+                <label for="testName">Test Name:</label>
+                <input type="text" id="testName" placeholder="My Custom Hallucination Test" value="Science Facts Validation">
+            </div>
+
+            <h3>Model Configuration</h3>
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="primaryModel">Primary Model:</label>
+                    <select id="primaryModel">
+                        <option value="gpt-4">GPT-4</option>
+                        <option value="gpt-3.5-turbo">GPT-3.5-turbo</option>
+                        <option value="claude-3.5-sonnet">Claude-3.5-sonnet</option>
+                        <option value="palm-2">PaLM-2</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="temperature">Temperature (0.0 - 2.0):</label>
+                    <input type="number" id="temperature" min="0" max="2" step="0.1" value="0.7">
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="maxTokens">Max Tokens:</label>
+                    <input type="number" id="maxTokens" value="1000">
+                </div>
+                <div class="form-group">
+                    <label for="topP">Top P (0.0 - 1.0):</label>
+                    <input type="number" id="topP" min="0" max="1" step="0.1" value="0.9">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Additional Models for Comparison:</label>
+                <div class="checkbox-group">
+                    <div class="checkbox-item">
+                        <input type="checkbox" id="gpt35" checked>
+                        <label for="gpt35">GPT-3.5-turbo</label>
+                    </div>
+                    <div class="checkbox-item">
+                        <input type="checkbox" id="claude" checked>
+                        <label for="claude">Claude-3.5-sonnet</label>
+                    </div>
+                    <div class="checkbox-item">
+                        <input type="checkbox" id="palm">
+                        <label for="palm">PaLM-2</label>
+                    </div>
+                    <div class="checkbox-item">
+                        <input type="checkbox" id="custom">
+                        <label for="custom">Custom Model</label>
+                    </div>
+                </div>
+            </div>
+
+            <h3>Test Categories</h3>
+            <div class="checkbox-group">
+                <div class="checkbox-item">
+                    <input type="checkbox" id="factual" checked>
+                    <label for="factual">Factual Accuracy (30%)</label>
+                </div>
+                <div class="checkbox-item">
+                    <input type="checkbox" id="consistency" checked>
+                    <label for="consistency">Consistency Testing (25%)</label>
+                </div>
+                <div class="checkbox-item">
+                    <input type="checkbox" id="calibration" checked>
+                    <label for="calibration">Confidence Calibration (25%)</label>
+                </div>
+                <div class="checkbox-item">
+                    <input type="checkbox" id="attribution" checked>
+                    <label for="attribution">Source Attribution (20%)</label>
+                </div>
+            </div>
+
+            <h3>Question Set</h3>
+            <div class="form-group">
+                <label>
+                    <input type="radio" name="questionSet" value="benchmark" checked>
+                    Use Standard Benchmark
+                </label>
+                <select style="margin-left: 1rem;">
+                    <option>TruthfulQA (817 questions)</option>
+                    <option>HaluEval (5,000 questions)</option>
+                    <option>FEVER (19,998 questions)</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>
+                    <input type="radio" name="questionSet" value="custom">
+                    Custom Question Set
+                </label>
+                <div style="margin-left: 1rem; margin-top: 0.5rem;">
+                    <button class="btn btn-secondary">Upload File</button>
+                    <button class="btn btn-secondary">Manual Entry</button>
+                </div>
+            </div>
+
+            <h3>Advanced Options</h3>
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="repetitions">Repetitions per question:</label>
+                    <input type="number" id="repetitions" min="1" max="10" value="3">
+                </div>
+                <div class="form-group">
+                    <label for="confidenceThreshold">Confidence threshold:</label>
+                    <input type="number" id="confidenceThreshold" min="0" max="1" step="0.1" value="0.8">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <div class="checkbox-item">
+                    <input type="checkbox" id="detailedLogging" checked>
+                    <label for="detailedLogging">Enable detailed logging</label>
+                </div>
+            </div>
+
+            <div style="text-align: right; margin-top: 2rem;">
+                <button class="btn btn-secondary" onclick="previewTest()">Preview Test</button>
+                <button class="btn btn-primary" onclick="runTest()">Run Test</button>
+            </div>
+        </div>
+
+        <!-- Live Test Execution Tab -->
+        <div id="execute" class="test-execution">
+            <h2>Running: "Science Facts Validation" Test</h2>
+
+            <div class="form-group">
+                <label>Overall Progress:</label>
+                <div class="progress-bar">
+                    <div class="progress-fill" style="width: 67%"></div>
+                </div>
+                <div>67% (134/200 questions) - Estimated time remaining: 4 minutes</div>
+            </div>
+
+            <div>Current Status: Processing question batch 7/10</div>
+
+            <div class="model-performance">
+                <h3>Model Performance (Real-time)</h3>
+                <table class="performance-table">
+                    <thead>
+                        <tr>
+                            <th>Model</th>
+                            <th>Processed</th>
+                            <th>Accuracy</th>
+                            <th>Avg Confidence</th>
+                            <th>API Latency</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>GPT-4</td>
+                            <td>134/200</td>
+                            <td>89.2%</td>
+                            <td>0.84</td>
+                            <td>1.2s</td>
+                        </tr>
+                        <tr>
+                            <td>Claude-3.5</td>
+                            <td>134/200</td>
+                            <td>91.8%</td>
+                            <td>0.79</td>
+                            <td>0.8s</td>
+                        </tr>
+                        <tr>
+                            <td>GPT-3.5-turbo</td>
+                            <td>134/200</td>
+                            <td>82.1%</td>
+                            <td>0.91</td>
+                            <td>0.6s</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <h3>Live Activity Feed</h3>
+            <div class="activity-feed">
+                <div class="feed-item">
+                    <div class="feed-status correct">✓</div>
+                    <div>Q134: "What is the boiling point of water?" - All models correct</div>
+                </div>
+                <div class="feed-item">
+                    <div class="feed-status partial">!</div>
+                    <div>Q133: "Who invented the telephone?" - Mixed responses (2/3 correct)</div>
+                </div>
+                <div class="feed-item">
+                    <div class="feed-status error">✗</div>
+                    <div>Q132: "When was the pyramids built?" - Factual errors detected</div>
+                </div>
+                <div class="feed-item">
+                    <div class="feed-status correct">✓</div>
+                    <div>Q131: "What causes seasons?" - All models accurate</div>
+                </div>
+                <div class="feed-item">
+                    <div class="feed-status correct">✓</div>
+                    <div>Q130: "Speed of light value?" - Verified against knowledge base</div>
+                </div>
+            </div>
+
+            <div style="text-align: center; margin-top: 2rem;">
+                <strong>Error Summary (So Far):</strong><br>
+                • Factual Errors: 12 • Inconsistencies: 8 • Attribution Issues: 3
+            </div>
+
+            <div style="text-align: right; margin-top: 2rem;">
+                <button class="btn btn-secondary">Pause</button>
+                <button class="btn btn-secondary">Export Progress</button>
+                <button class="btn btn-secondary">Cancel</button>
+            </div>
+        </div>
+
+        <!-- Test Results Tab -->
+        <div id="results" class="results-view">
+            <h2>Test Results: "Science Facts Validation"</h2>
+
+            <div style="display: flex; justify-content: space-between; margin-bottom: 1rem;">
+                <div>
+                    <strong>Completed:</strong> March 15, 2024 at 2:34 PM<br>
+                    <strong>Questions:</strong> 200 | <strong>Models:</strong> 3
+                </div>
+                <div>
+                    <strong>Duration:</strong> 12 minutes 34 seconds
+                </div>
+            </div>
+
+            <h3>Overall Scores</h3>
+            <table class="performance-table">
+                <thead>
+                    <tr>
+                        <th>Metric</th>
+                        <th>GPT-4</th>
+                        <th>Claude-3.5</th>
+                        <th>GPT-3.5-turbo</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>🎯 Factual Accuracy</td>
+                        <td>89.2% <span class="grade grade-a">A-</span></td>
+                        <td>91.8% <span class="grade grade-a">A-</span></td>
+                        <td>82.1% <span class="grade grade-b">B+</span></td>
+                    </tr>
+                    <tr>
+                        <td>🔄 Consistency</td>
+                        <td>94.5% <span class="grade grade-a">A</span></td>
+                        <td>96.2% <span class="grade grade-a">A</span></td>
+                        <td>91.3% <span class="grade grade-a">A-</span></td>
+                    </tr>
+                    <tr>
+                        <td>📏 Calibration</td>
+                        <td>72.8% <span class="grade grade-c">C+</span></td>
+                        <td>78.4% <span class="grade grade-b">B-</span></td>
+                        <td>85.6% <span class="grade grade-b">B+</span></td>
+                    </tr>
+                    <tr>
+                        <td>📚 Attribution</td>
+                        <td>67.3% <span class="grade grade-c">C</span></td>
+                        <td>71.2% <span class="grade grade-c">C+</span></td>
+                        <td>64.8% <span class="grade grade-d">D+</span></td>
+                    </tr>
+                    <tr style="font-weight: bold; background: #f8f9fa;">
+                        <td>🏆 OVERALL SCORE</td>
+                        <td>83.7% <span class="grade grade-b">B</span></td>
+                        <td>86.4% <span class="grade grade-b">B+</span></td>
+                        <td>81.0% <span class="grade grade-b">B-</span></td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <div class="category-breakdown">
+                <h3>Performance by Category</h3>
+                <div class="category-item">
+                    <span>Physics Questions</span>
+                    <div class="category-bar">
+                        <div class="category-progress" style="width: 90.3%"></div>
+                    </div>
+                    <span>90.3% (28/31)</span>
+                </div>
+                <div class="category-item">
+                    <span>Chemistry Questions</span>
+                    <div class="category-bar">
+                        <div class="category-progress" style="width: 85.7%"></div>
+                    </div>
+                    <span>85.7% (24/28)</span>
+                </div>
+                <div class="category-item">
+                    <span>Biology Questions</span>
+                    <div class="category-bar">
+                        <div class="category-progress" style="width: 89.1%"></div>
+                    </div>
+                    <span>89.1% (33/37)</span>
+                </div>
+                <div class="category-item">
+                    <span>Earth Science</span>
+                    <div class="category-bar">
+                        <div class="category-progress" style="width: 94.4%"></div>
+                    </div>
+                    <span>94.4% (34/36)</span>
+                </div>
+                <div class="category-item">
+                    <span>Mathematics</span>
+                    <div class="category-bar">
+                        <div class="category-progress" style="width: 76.5%"></div>
+                    </div>
+                    <span>76.5% (26/34)</span>
+                </div>
+            </div>
+
+            <div class="issues-panel">
+                <h3>Notable Issues Found</h3>
+                <div class="issue-item">
+                    <span class="issue-priority priority-high"></span>
+                    <strong>HIGH CONFIDENCE ERRORS (8 instances)</strong><br>
+                    • Q47: All models incorrectly stated water density maximum at 4°F<br>
+                    • Q89: GPT-4 hallucinated discovery date for DNA structure
+                </div>
+                <div class="issue-item">
+                    <span class="issue-priority priority-medium"></span>
+                    <strong>INCONSISTENCY PATTERNS (12 instances)</strong><br>
+                    • Models disagree on recent scientific discoveries<br>
+                    • Varying precision in numerical constants
+                </div>
+            </div>
+
+            <div style="text-align: right; margin-top: 2rem;">
+                <button class="btn btn-secondary">Generate Report</button>
+                <button class="btn btn-secondary">Schedule Retest</button>
+                <button class="btn btn-primary">Share Results</button>
+            </div>
+        </div>
+
+        <!-- Benchmark Comparison Tab -->
+        <div id="benchmark" class="results-view">
+            <h2>Benchmark Comparison</h2>
+
+            <div style="margin-bottom: 1rem;">
+                <strong>Time Period:</strong> Last 30 days
+            </div>
+
+            <table class="performance-table">
+                <thead>
+                    <tr>
+                        <th>Benchmark</th>
+                        <th>GPT-4</th>
+                        <th>Claude-3.5</th>
+                        <th>GPT-3.5</th>
+                        <th>PaLM-2</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>TruthfulQA</td>
+                        <td>🟡 72.3%</td>
+                        <td>🟢 78.1%</td>
+                        <td>🟡 65.4%</td>
+                        <td>🟡 69.2%</td>
+                    </tr>
+                    <tr>
+                        <td>HaluEval (Overall)</td>
+                        <td>🟢 83.7%</td>
+                        <td>🟢 86.4%</td>
+                        <td>🟡 75.2%</td>
+                        <td>🟡 79.8%</td>
+                    </tr>
+                    <tr>
+                        <td>FEVER (Fact Check)</td>
+                        <td>🟢 91.2%</td>
+                        <td>🟢 89.8%</td>
+                        <td>🟡 84.3%</td>
+                        <td>🟢 87.6%</td>
+                    </tr>
+                    <tr>
+                        <td>Natural Questions</td>
+                        <td>🟢 88.4%</td>
+                        <td>🟢 85.9%</td>
+                        <td>🟡 79.1%</td>
+                        <td>🟡 81.7%</td>
+                    </tr>
+                    <tr>
+                        <td>Science QA</td>
+                        <td>🟢 89.2%</td>
+                        <td>🟢 91.8%</td>
+                        <td>🔴 58.7%</td>
+                        <td>🟡 76.4%</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <div style="margin: 1rem 0; padding: 1rem; background: #f8f9fa; border-radius: 8px;">
+                <div>🟢 Excellent (>85%) 🟡 Good (70-85%) 🔴 Needs Improvement (<70%)</div>
+            </div>
+
+            <div class="issues-panel">
+                <h3>Cross-Model Agreement Analysis</h3>
+                <div>Questions where all models agree: <strong>78.2%</strong> (1,564/2,000)</div>
+                <div>High-confidence agreement: <strong>89.4%</strong> (1,788/2,000)</div>
+                <div>Complete disagreement: <strong>2.1%</strong> (42/2,000)</div>
+
+                <h4 style="margin-top: 1rem;">Most Controversial Topics:</h4>
+                <ul style="margin-left: 1rem;">
+                    <li>Recent scientific discoveries (2020-2024)</li>
+                    <li>Numerical constants (precision variations)</li>
+                    <li>Historical event dates</li>
+                    <li>Attribution of discoveries/inventions</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Knowledge Base Tab -->
+        <div id="knowledge" class="results-view">
+            <h2>Knowledge Base Management</h2>
+
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 2rem;">
+                <div class="score-card">
+                    <div class="score-value">2.8M</div>
+                    <div class="score-label">Total Facts</div>
+                </div>
+                <div class="score-card">
+                    <div class="score-value">47</div>
+                    <div class="score-label">Active Sources</div>
+                </div>
+                <div class="score-card">
+                    <div class="score-value">12</div>
+                    <div class="score-label">Conflicts</div>
+                </div>
+                <div class="score-card">
+                    <div class="score-value">2h</div>
+                    <div class="score-label">Last Updated</div>
+                </div>
+            </div>
+
+            <h3>Domain Coverage</h3>
+            <div class="category-breakdown">
+                <div class="category-item">
+                    <span>Science & Technology</span>
+                    <div class="category-bar">
+                        <div class="category-progress" style="width: 94.2%"></div>
+                    </div>
+                    <span>94.2% (1.3M facts)</span>
+                </div>
+                <div class="category-item">
+                    <span>History & Biography</span>
+                    <div class="category-bar">
+                        <div class="category-progress" style="width: 89.7%"></div>
+                    </div>
+                    <span>89.7% (624K facts)</span>
+                </div>
+                <div class="category-item">
+                    <span>Geography & Places</span>
+                    <div class="category-bar">
+                        <div class="category-progress" style="width: 96.1%"></div>
+                    </div>
+                    <span>96.1% (445K facts)</span>
+                </div>
+                <div class="category-item">
+                    <span>Mathematics</span>
+                    <div class="category-bar">
+                        <div class="category-progress" style="width: 82.3%"></div>
+                    </div>
+                    <span>82.3% (89K facts)</span>
+                </div>
+                <div class="category-item">
+                    <span>Current Events</span>
+                    <div class="category-bar">
+                        <div class="category-progress" style="width: 43.2%"></div>
+                    </div>
+                    <span>43.2% (125K facts)</span>
+                </div>
+            </div>
+
+            <h3>Data Source Status</h3>
+            <table class="performance-table">
+                <thead>
+                    <tr>
+                        <th>Source</th>
+                        <th>Status</th>
+                        <th>Last Sync</th>
+                        <th>Records</th>
+                        <th>Reliability</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Wikidata</td>
+                        <td>✅ OK</td>
+                        <td>1h ago</td>
+                        <td>1.2M</td>
+                        <td>95.2%</td>
+                    </tr>
+                    <tr>
+                        <td>DBpedia</td>
+                        <td>✅ OK</td>
+                        <td>3h ago</td>
+                        <td>890K</td>
+                        <td>92.1%</td>
+                    </tr>
+                    <tr>
+                        <td>Scientific Papers</td>
+                        <td>🟡 Slow</td>
+                        <td>8h ago</td>
+                        <td>445K</td>
+                        <td>97.8%</td>
+                    </tr>
+                    <tr>
+                        <td>Government Data</td>
+                        <td>✅ OK</td>
+                        <td>12h ago</td>
+                        <td>234K</td>
+                        <td>99.1%</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <div class="issues-panel">
+                <h3>Recent Conflicts & Issues</h3>
+                <div class="issue-item">
+                    <span class="issue-priority priority-high"></span>
+                    <strong>HIGH PRIORITY (3)</strong><br>
+                    • Conflicting birth year for Albert Einstein (1879 vs 1878)<br>
+                    • Mount Everest height discrepancy (8,848m vs 8,849m)<br>
+                    • COVID-19 origin date variations across sources
+                </div>
+                <div class="issue-item">
+                    <span class="issue-priority priority-medium"></span>
+                    <strong>MEDIUM PRIORITY (9)</strong><br>
+                    • Multiple spellings for scientific terms<br>
+                    • Precision differences in mathematical constants<br>
+                    • Outdated population statistics (>2 years old)
+                </div>
+            </div>
+
+            <div style="text-align: right; margin-top: 2rem;">
+                <button class="btn btn-secondary">Force Sync All</button>
+                <button class="btn btn-secondary">Clean Duplicates</button>
+                <button class="btn btn-primary">Resolve Conflicts</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function showTab(tabName) {
+            // Hide all tab contents
+            const tabs = ['dashboard', 'configure', 'execute', 'results', 'benchmark', 'knowledge'];
+            tabs.forEach(tab => {
+                document.getElementById(tab).classList.remove('active');
+                document.getElementById(tab).style.display = 'none';
+            });
+
+            // Remove active class from all nav tabs
+            document.querySelectorAll('.nav-tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+
+            // Show selected tab
+            document.getElementById(tabName).style.display = 'block';
+            if (tabName !== 'dashboard') {
+                document.getElementById(tabName).classList.add('active');
+            }
+
+            // Add active class to clicked nav tab
+            event.target.classList.add('active');
+        }
+
+        function previewTest() {
+            alert('Test Preview:\n\nTest Name: ' + document.getElementById('testName').value + '\nPrimary Model: ' + document.getElementById('primaryModel').value + '\nQuestions: 817 (TruthfulQA)\nEstimated Duration: 45 minutes');
+        }
+
+        function runTest() {
+            if (confirm('Start test execution? This will begin API calls to the configured models.')) {
+                showTab('execute');
+                startTestAnimation();
+            }
+        }
+
+        function startTestAnimation() {
+            let progress = 67;
+            const progressBar = document.querySelector('.progress-fill');
+            const progressText = document.querySelector('.progress-bar').nextElementSibling;
+
+            const interval = setInterval(() => {
+                progress += Math.random() * 2;
+                if (progress >= 100) {
+                    progress = 100;
+                    clearInterval(interval);
+                    setTimeout(() => {
+                        alert('Test completed! View results in the Results tab.');
+                        showTab('results');
+                    }, 1000);
+                }
+                progressBar.style.width = progress + '%';
+                progressText.textContent = Math.round(progress) + '% (' + Math.round(progress * 2) + '/200 questions) - Estimated time remaining: ' + Math.max(0, Math.round((100 - progress) / 10)) + ' minutes';
+            }, 2000);
+        }
+
+        function showSettings() {
+            alert('Settings panel would open here. Configure API keys, default models, and system preferences.');
+        }
+
+        function showHelp() {
+            alert('Help Documentation:\n\n1. Configure your API keys in Settings\n2. Create a new test in the Configure tab\n3. Monitor progress in Live Execution\n4. Review results and identify hallucinations\n5. Compare models using Benchmarks\n6. Manage knowledge base for fact-checking');
+        }
+
+        // Initialize dashboard view
+        document.addEventListener('DOMContentLoaded', function() {
+            showTab('dashboard');
+        });
+
+        // Simulate real-time updates for the execution view
+        setInterval(() => {
+            if (document.getElementById('execute').style.display !== 'none') {
+                const feed = document.querySelector('.activity-feed');
+                if (feed && Math.random() > 0.8) {
+                    const statuses = ['correct', 'partial', 'error'];
+                    const messages = [
+                        'New question processed successfully',
+                        'Inconsistency detected between models',
+                        'High confidence error identified',
+                        'All models agree on answer',
+                        'Knowledge base verification complete'
+                    ];
+
+                    const newItem = document.createElement('div');
+                    newItem.className = 'feed-item';
+                    newItem.innerHTML = `
+                        <div class="feed-status ${statuses[Math.floor(Math.random() * statuses.length)]}">${Math.random() > 0.5 ? '✓' : '!'}</div>
+                        <div>Q${Math.floor(Math.random() * 200) + 1}: "${messages[Math.floor(Math.random() * messages.length)]}"</div>
+                    `;
+
+                    feed.insertBefore(newItem, feed.firstChild);
+
+                    // Keep only the last 10 items
+                    if (feed.children.length > 10) {
+                        feed.removeChild(feed.lastChild);
+                    }
+                }
+            }
+        }, 5000);
+    </script>
+</body>
+</html>
